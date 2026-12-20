@@ -334,3 +334,4 @@ aegis-outage-guard/
 - [BUSINESS_ADOPTION.md](docs/BUSINESS_ADOPTION.md) — Go-to-market & integration roadmap
 - [ETHICS_AND_PRIVACY.md](docs/ETHICS_AND_PRIVACY.md) — Synthetic data, defensive sim & privacy safeguards
 # aegis-outage-guard
+# aegis-outage-guard
