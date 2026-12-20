@@ -333,3 +333,4 @@ aegis-outage-guard/
 - [PITCH_DECK.md](docs/PITCH_DECK.md) — Slide-by-slide pitch deck outline
 - [BUSINESS_ADOPTION.md](docs/BUSINESS_ADOPTION.md) — Go-to-market & integration roadmap
 - [ETHICS_AND_PRIVACY.md](docs/ETHICS_AND_PRIVACY.md) — Synthetic data, defensive sim & privacy safeguards
+# aegis-outage-guard
