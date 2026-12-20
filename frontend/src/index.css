@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes dashFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cascade-edge {
+  stroke-dasharray: 6 6;
+  animation: dashFlow 0.75s linear infinite;
+}
+
+.panel {
+  @apply bg-[#0c1425]/90 border border-[#1b2944] rounded-2xl backdrop-blur;
+}
+.btn-primary {
+  @apply inline-flex items-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-4 py-2 text-sm transition disabled:opacity-50;
+}
+.btn-ghost {
+  @apply inline-flex items-center gap-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-100 font-medium px-3 py-2 text-sm transition disabled:opacity-50;
+}
+.btn-danger {
+  @apply inline-flex items-center gap-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 font-medium px-3 py-2 text-sm transition disabled:opacity-50;
+}
+.btn-ok {
+  @apply inline-flex items-center gap-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-200 font-medium px-3 py-2 text-sm transition disabled:opacity-50;
+}

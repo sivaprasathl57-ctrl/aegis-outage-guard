@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS City — Out-of-Band Status Page</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="badge">OUT-OF-BAND INFRASTRUCTURE · PORT 8081</div>
+      <h1>AEGIS City Public Status</h1>
+      <p class="sub">Independent relay — remains online even if the main platform control plane fails.</p>
+    </header>
+    <section id="banner" class="banner ok">Loading verified status snapshot…</section>
+    <section id="services" class="grid"></section>
+    <footer id="meta" class="meta"></footer>
+  </main>
+  <script>
+    async function refresh() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const banner = document.getElementById('banner');
+        const map = {
+          operational: ['ok', 'All Critical Citizen Services Operational'],
+          degraded: ['warn', 'Partial Degradation — Mitigation In Progress'],
+          major_outage: ['crit', 'Active Disruption — Safe Change Guard / RCA Engaged'],
+        };
+        const [cls, label] = map[data.overall_status] || ['ok', data.overall_status];
+        banner.className = 'banner ' + cls;
+        banner.innerHTML = `<strong>${label}</strong><span>${data.latest_message || ''}</span>`;
+        document.getElementById('services').innerHTML = (data.citizen_services || []).map(s => `
+          <div class="card">
+            <div class="row">
+              <strong>${s.name}</strong>
+              <span class="pill ${s.status}">${s.status.toUpperCase()}</span>
+            </div>
+            <div class="row dim">
+              <span>Region: ${s.region}</span>
+              <span>Health: ${Number(s.health).toFixed(1)}%</span>
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('meta').textContent =
+          `Source: ${data.source} · Avg Health: ${data.avg_health}% · Blast Radius: ${data.blast_radius_pct}% · Updated: ${data.fetched_at}`;
+      } catch (e) {
+        document.getElementById('banner').textContent = 'Using cached OOB relay snapshot.';
+      }
+    }
+    refresh();
+    setInterval(refresh, 4000);
+  </script>
+</body>
+</html>

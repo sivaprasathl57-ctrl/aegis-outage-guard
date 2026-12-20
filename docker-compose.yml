@@ -1,0 +1,164 @@
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_DB: aegis_city
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aegis_dev_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis_city"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  # ---------- ISOLATED MICROSERVICES (1 failure only impacts 1 service!) ----------
+  auth-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.auth_service.main:app
+      PORT: "8001"
+      AEGIS_SECRET_KEY: ${AEGIS_SECRET_KEY:-aegis-city-demo-secret-key}
+    ports: ["8001:8001"]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  search-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.search_service.main:app
+      PORT: "8002"
+    ports: ["8002:8002"]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  simulator-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.simulator_service.main:app
+      PORT: "8003"
+      REDIS_URL: redis://redis:6379/0
+    ports: ["8003:8003"]
+    depends_on: [redis]
+    restart: unless-stopped
+    mem_limit: 384m
+
+  guard-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.guard_service.main:app
+      PORT: "8004"
+      REDIS_URL: redis://redis:6379/0
+    ports: ["8004:8004"]
+    depends_on: [redis]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  investigator-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.investigator_service.main:app
+      PORT: "8005"
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://aegis:${POSTGRES_PASSWORD:-aegis_dev_pass}@postgres:5432/aegis_city
+      MINIO_ENDPOINT: minio:9000
+      SIMULATOR_SERVICE_URL: http://simulator-service:8003
+    ports: ["8005:8005"]
+    depends_on: [postgres, redis, minio]
+    restart: unless-stopped
+    mem_limit: 512m
+
+  resilience-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.resilience_service.main:app
+      PORT: "8006"
+    ports: ["8006:8006"]
+    restart: unless-stopped
+    mem_limit: 384m
+
+  autosre-service:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.autosre_service.main:app
+      PORT: "8007"
+    ports: ["8007:8007"]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  api-gateway:
+    build: { context: ., dockerfile: services/Dockerfile }
+    environment:
+      SERVICE_MODULE: services.api_gateway.main:app
+      PORT: "8000"
+      AUTH_SERVICE_URL: http://auth-service:8001
+      SEARCH_SERVICE_URL: http://search-service:8002
+      SIMULATOR_SERVICE_URL: http://simulator-service:8003
+      GUARD_SERVICE_URL: http://guard-service:8004
+      INVESTIGATOR_SERVICE_URL: http://investigator-service:8005
+      RESILIENCE_SERVICE_URL: http://resilience-service:8006
+      AUTOSRE_SERVICE_URL: http://autosre-service:8007
+    ports: ["8000:8000"]
+    depends_on:
+      - auth-service
+      - search-service
+      - simulator-service
+      - guard-service
+      - investigator-service
+      - resilience-service
+      - autosre-service
+    restart: unless-stopped
+    mem_limit: 256m
+
+  ingester-go:
+    build: { context: ./ingester-go }
+    environment:
+      PORT: "8090"
+    ports: ["8090:8090"]
+    restart: unless-stopped
+    mem_limit: 128m
+
+  status-page:
+    build: { context: ./status-page }
+    environment:
+      STATUS_PAGE_PORT: "8081"
+      BACKEND_STATUS_URL: http://api-gateway:8000/api/v1/core/status-snapshot
+    ports: ["8081:8081"]
+    restart: unless-stopped
+    mem_limit: 64m
+
+  frontend:
+    build: { context: ./frontend }
+    ports: ["3000:80"]
+    depends_on: [api-gateway]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  miniodata:

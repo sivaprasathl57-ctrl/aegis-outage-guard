@@ -1,0 +1,3 @@
+# Optional heavy ML / optimization packages installed in full Docker image
+ortools>=9.11.4210
+torch>=2.5.0

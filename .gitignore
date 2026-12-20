@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+data/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Go
+ingester-go/ingester
+
+# Env & OS
+.env
+.DS_Store
+*.log
+.pids/
